@@ -226,7 +226,7 @@ export const venueToOpportunity = (data: OpportunityVenueV2): OpportunityDetail 
     contact_phone: null,
 
     // Provider
-    provider_id: data.id,
+    provider_id: data.partnerCode ?? "",
 
     // ── Venue only ────────────────────────────────────────
     opening_hours: buildOpeningHours(data),

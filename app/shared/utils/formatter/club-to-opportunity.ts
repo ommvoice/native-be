@@ -4,7 +4,7 @@ import { buildImageUrls } from "./image-url";
 import { resolveTicketPricing } from "./pricing";
 import { resolveLiveStatus, resolveSeasonalHighlight } from "./opportunity-status";
 import { toSlugName, toSlugNameList, type SlugName } from "../slug-name";
-import { AppClock } from "../app-clock";
+import { WEEKDAY_NAMES as DAY_NAMES, clubSessionsOf, nextClubSession } from "./club-sessions";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -130,72 +130,49 @@ function buildAvailability(data: OpportunityClubV2): Record<string, string[]> | 
   return Object.keys(result).length > 0 ? result : null;
 }
 
-export function buildScheduleInfo(data: OpportunityClubV2): { title: string; subtitle: string } | null {
-  const weekDays: Record<string, string> = {
-    monday: "Mon",
-    tuesday: "Tue",
-    wednesday: "Wed",
-    thursday: "Thu",
-    friday: "Fri",
-    saturday: "Sat",
-    sunday: "Sun",
-  };
+const WEEKDAY_NAMES: Record<string, { full: string; short: string }> = {
+  mon: { full: "Monday", short: "Mon" },
+  tue: { full: "Tuesday", short: "Tue" },
+  wed: { full: "Wednesday", short: "Wed" },
+  thu: { full: "Thursday", short: "Thu" },
+  fri: { full: "Friday", short: "Fri" },
+  sat: { full: "Saturday", short: "Sat" },
+  sun: { full: "Sunday", short: "Sun" },
+};
 
-  if (data.clubFixedDailyTimings && data.clubFixedDailyTimings && data.clubDailyStartTime) {
-    const days = splitList(data.clubDailySchedule)?.map(day => weekDays[day.trim().toLowerCase()] || day)
-      .join(", ") ?? null;
+/**
+ * Schedule-box day label: one day reads as the full word ("Monday"), several as short names
+ * ("Mon, Tue, Fri"). Accepts "monday" / "Monday" / "mon" / "Mon"; unknown values pass through.
+ */
+export function formatScheduleDays(days: string[]): string {
+  const names = days
+    .map((d) => d.trim())
+    .filter(Boolean)
+    .map((d) => WEEKDAY_NAMES[d.slice(0, 3).toLowerCase()] ?? { full: d, short: d });
+  if (names.length === 1) return names[0]!.full;
+  return names.map((n) => n.short).join(", ");
+}
 
-    const time = data.clubDailyEndTime
-      ? `${data.clubDailyStartTime}–${data.clubDailyEndTime}`
-      : data.clubDailyStartTime;
-    return { title: days ?? "Daily", subtitle: time };
+/**
+ * Detail-page Schedule box, from the same sessions as the cards (club-sessions.ts — fixed daily,
+ * fixed session schedule, mixed per-day and multi-session per-day timings):
+ *   same time every session day → those days + the time:  "Monday" / "Mon, Tue, Fri" / "Daily" · "10:00–12:00"
+ *   different times on different days → the NEXT session:  "Tuesday" · "17:00–18:20"
+ * No time recorded for that day → the day alone (no subtitle). No sessions at all → no box.
+ */
+export function buildScheduleInfo(data: OpportunityClubV2, now: Date = new Date()): { title: string; subtitle: string } | null {
+  const sessions = clubSessionsOf(data);
+  if (sessions.length === 0) return null;
+
+  const pretty = (time: string | null) => (time ?? "").replace(/-/g, "–");
+  const times = [...new Set(sessions.map((s) => s.time))];
+  if (times.length <= 1) {
+    const days = [...new Set(sessions.map((s) => s.day))].sort((a, b) => a - b);
+    const title = days.length === 7 ? "Daily" : formatScheduleDays(days.map((d) => DAY_NAMES[d]!));
+    return { title, subtitle: pretty(times[0] ?? null) };
   }
-
-  const weekDaysShort = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-
-  const todayIndex = AppClock.weekday();
-  const todayShort = weekDaysShort[todayIndex];
-
-  // map day index to your mixedDays structure
-  const mixedDays: [string, string | null, string | null][] = [
-    ["Mon", data.clubMixedTimingsMondayStartTime, data.clubMixedTimingsMondayEndTime],
-    ["Tue", data.clubMixedTimingsTuesdayStartTime, data.clubMixedTimingsTuesdayEndTime],
-    ["Wed", data.clubMixedTimingsWednesdayStartTime, data.clubMixedTimingsWednesdayEndTime],
-    ["Thu", data.clubMixedTimingsThursdayStartTime, data.clubMixedTimingsThursdayEndTime],
-    ["Fri", data.clubMixedTimingsFridayStartTime, data.clubMixedTimingsFridayEndTime],
-    ["Sat", data.clubMixedTimingsSaturdayStartTime, data.clubMixedTimingsSaturdayEndTime],
-    ["Sun", data.clubMixedTimingsSundayStartTime, data.clubMixedTimingsSundayEndTime],
-  ];
-
-  // find today entry
-  const today = mixedDays.find(([d]) => d === todayShort);
-
-  if (today) {
-    const [, start, end] = today;
-
-    if (start) {
-      return {
-        title: todayShort,
-        subtitle: end ? `${start}–${end}` : start,
-      };
-    }
-
-    return {
-      title: todayShort,
-      subtitle: "Closed",
-    };
-  }
-
-  // fallback (if no match for some reason)
-  const active = mixedDays.filter(([, start]) => !!start);
-
-  if (active.length === 0) return null;
-
-  const title = active.map(([d]) => d).join(", ");
-  const [, start, end] = active[0]!;
-  const subtitle = end ? `${start}–${end}` : "-";
-
-  return { title, subtitle };
+  const next = nextClubSession(sessions, now);
+  return { title: formatScheduleDays([DAY_NAMES[next.day]!]), subtitle: pretty(next.time) };
 }
 
 const CLUB_COMMITMENT_LABELS: Record<string, string> = {
@@ -332,7 +309,7 @@ export const clubToOpportunity = (data: OpportunityClubV2): OpportunityDetail =>
     contact_phone: null,
 
     // Provider
-    provider_id: data.id,
+    provider_id: data.partnerCode ?? "",
 
     // ── Venue only (n/a for club) ──────────────────────────
     opening_hours: null,

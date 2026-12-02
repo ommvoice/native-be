@@ -15,6 +15,7 @@ import { toSlugName, toSlugNameList, type SlugName } from "../slug-name";
 import { AssetsService } from "../../../services/assets.service";
 import { AppClock } from "../app-clock";
 import { eventCountdownLabel, eventStartDateLabel, eventSessionTime } from "./event-dates";
+import { WEEKDAY_NAMES, clubSessionsOf, formatClubDays, nextClubSession } from "./club-sessions";
 
 const assets = new AssetsService();
 
@@ -549,29 +550,10 @@ interface CardDisplayInputs {
 
 export { eventCountdownLabel, eventStartDateLabel, eventSessionTime } from "./event-dates";
 
-const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
-const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
-
-/** "Monday" / "monday" / "Mon" → 0 (Monday) .. 6 (Sunday); anything else → -1. */
-function weekdayIndex(raw: string): number {
-  const key = raw.trim().slice(0, 3).toLowerCase();
-  return WEEKDAY_SHORT.findIndex((d) => d.toLowerCase() === key);
-}
-
-/** One day → "Friday"; every day → "Daily"; a run of 3+ days in a row → "Mon-Fri"; else "Tue, Thu". */
-function formatClubDays(days: number[]): string {
-  const sorted = [...new Set(days)].sort((a, b) => a - b);
-  if (sorted.length === 1) return WEEKDAY_NAMES[sorted[0]!];
-  if (sorted.length === 7) return "Daily";
-  const isRun = sorted.every((d, i) => i === 0 || d === sorted[i - 1]! + 1);
-  if (isRun && sorted.length >= 3) return `${WEEKDAY_SHORT[sorted[0]!]}-${WEEKDAY_SHORT[sorted[sorted.length - 1]!]}`;
-  return sorted.map((d) => WEEKDAY_SHORT[d]).join(", ");
-}
-
 /**
  * Small club card line: session time • the day(s) it runs — "09:30-11:00 • Friday",
- * "15:30-18:00 • Mon-Fri". Sessions come from the fixed daily timings (clubDailySchedule days +
- * clubDailyStartTime/EndTime) or, failing that, the per-day mixed timings. When the days have
+ * "15:30-18:00 • Mon-Fri". Sessions come from every timing field — fixed daily times or fixed
+ * session schedule, per-day mixed times or multi-session schedules (see club-sessions.ts). When the days have
  * different times, the next session (today onwards, UK time) is shown: "16:00-17:00 • Thursday".
  * Days but no times → just the days ("Saturday"); nothing at all → undefined.
  */
@@ -593,38 +575,6 @@ export function clubSessionTime(club: OpportunityClubV2, now: Date = new Date())
   if (sessions.length === 0) return undefined;
   const times = [...new Set(sessions.map((s) => s.time))];
   return (times.length <= 1 ? times[0] : nextClubSession(sessions, now).time) ?? undefined;
-}
-
-/** The first session from today onwards (AppClock weekday: 0 = Sunday; sessions: 0 = Monday). */
-function nextClubSession(sessions: { day: number; time: string | null }[], now: Date) {
-  const today = (AppClock.weekday(now) + 6) % 7;
-  return [...sessions].sort((a, b) => ((a.day - today + 7) % 7) - ((b.day - today + 7) % 7))[0]!;
-}
-
-/** Every weekly session: day (0 = Monday) + "start-end" time (null when only the days are known). */
-function clubSessionsOf(club: OpportunityClubV2): { day: number; time: string | null }[] {
-  const slot = (start: string | null | undefined, end: string | null | undefined) =>
-    start ? (end ? `${start}-${end}` : start) : null;
-  const scheduleDays = (club.clubDailySchedule ?? "").split(",").map(weekdayIndex).filter((d) => d >= 0);
-
-  let sessions: { day: number; time: string | null }[] = [];
-  if (club.clubFixedDailyTimings && club.clubDailyStartTime) {
-    const time = slot(club.clubDailyStartTime, club.clubDailyEndTime);
-    sessions = (scheduleDays.length ? scheduleDays : [0, 1, 2, 3, 4, 5, 6]).map((day) => ({ day, time }));
-  } else {
-    const mixed: [string | null, string | null][] = [
-      [club.clubMixedTimingsMondayStartTime, club.clubMixedTimingsMondayEndTime],
-      [club.clubMixedTimingsTuesdayStartTime, club.clubMixedTimingsTuesdayEndTime],
-      [club.clubMixedTimingsWednesdayStartTime, club.clubMixedTimingsWednesdayEndTime],
-      [club.clubMixedTimingsThursdayStartTime, club.clubMixedTimingsThursdayEndTime],
-      [club.clubMixedTimingsFridayStartTime, club.clubMixedTimingsFridayEndTime],
-      [club.clubMixedTimingsSaturdayStartTime, club.clubMixedTimingsSaturdayEndTime],
-      [club.clubMixedTimingsSundayStartTime, club.clubMixedTimingsSundayEndTime],
-    ];
-    sessions = mixed.flatMap(([start, end], day) => (start ? [{ day, time: slot(start, end) }] : []));
-    if (sessions.length === 0) sessions = scheduleDays.map((day) => ({ day, time: null }));
-  }
-  return sessions;
 }
 
 /** Card label per clubFormat slug (club type), from enums.json clubFormat names. */

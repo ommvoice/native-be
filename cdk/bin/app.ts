@@ -7,6 +7,10 @@ import { TableStack } from '../lib/stacks/table-stack';
 import { LambdaStack } from '../lib/stacks/lambda-stack';
 import { ApiStack } from '../lib/stacks/api-stack';
 import { getAppContext } from '../lib/utils';
+import { writeInactiveOpportunityList } from '../lib/utils/inactive-opportunities';
+
+// Before any Lambda is bundled: the inactive-opportunity list the wishlist API filters by.
+writeInactiveOpportunityList();
 
 const app = new cdk.App();
 

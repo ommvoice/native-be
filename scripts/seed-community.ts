@@ -3,8 +3,7 @@
  * Seeds one demo "community" provider — CTCRM Lympstone's Gordon Messenger Centre — across the
  * providers / providerTeamMembers / communityFixedOpportunities / communityFluidOpportunities /
  * opportunityTeamAssignments tables, so the community hub screen has something real to render
- * against `affiliatedBaseId: "BASE-N007"` (CTCRM Lympstone in the RN app's bundled
- * src/lib/constants/militaryBases.ts).
+ * against `affiliatedCommunityId: "BASE-N007"` (CTCRM Lympstone's community).
  *
  * Usage: APP_ENV=technit:uat npm run seed:community   (or native:uat, technit:prod, native:prod)
  * (APP_ENV is a deploy target <account>:<stage>, default "technit:uat" — see seed/config/index.ts for how the table prefix/region are
@@ -63,7 +62,7 @@ const providers: Record<string, unknown>[] = [
     latitude: null,
     longitude: null,
     serviceBranch: 'navy',
-    affiliatedBaseId: 'BASE-N007',
+    affiliatedCommunityId: 'BASE-N007',
     isVerified: true,
     createdAt: now,
     updatedAt: now,

@@ -5,7 +5,7 @@ import { resolveTicketPricing } from "./pricing";
 import { resolveLiveStatus, resolveSeasonalHighlight } from "./opportunity-status";
 import { toSlugName, toSlugNameList, type SlugName } from "../slug-name";
 import { AppClock } from "../app-clock";
-import { eventNextSessionLabel } from "./event-dates";
+import { eventNextSession, eventStartDateLabel } from "./event-dates";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -162,25 +162,34 @@ function buildInfoData(data: OpportunityEventV2): any[] | null {
 
   const schedule = buildScheduleInfo(data);
   if (schedule) {
-    // Title: always the next session's time and day — "10:00-12:00, Fri 20th Nov". For an event that
-    // only runs on certain weekdays that's the next of those days (today while its session is still on).
-    // No session left (ended) → buildScheduleInfo's own title ("Ended").
-    // Subtitle, not started yet: "Starts in 9 days" (buildScheduleInfo would count down to the END date).
+    // Always the next session (for an event that only runs on certain weekdays, the next of those
+    // days — today while its session is still on), laid out as:
+    //   title     "Tue 8th Dec"          ← large
+    //   subtitle  "19:30-21:45"          ← small, line 1 (omitted when the event has no times)
+    //             "Starts in 8 days"     ← small, line 2 (buildScheduleInfo would count down to the END date)
+    // The app shows the subtitle as up to 2 lines, so the "\n" works in builds already released.
+    // No session left (ended) → buildScheduleInfo's own "Ended" / "Event has ended".
     const today = AppClock.calendarDay();
     const startDay = data.eventStartDate ? AppClock.calendarDay(new Date(data.eventStartDate)) : null;
     const notStarted = !!startDay && startDay > today;
-    const title = eventNextSessionLabel(data) ?? schedule.title;
     const daysUntil = notStarted ? Math.round((startDay.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)) : 0;
-    const subtitle = notStarted ? `Starts in ${daysUntil} day${daysUntil === 1 ? "" : "s"}` : schedule.subtitle;
+    const status = notStarted ? `Starts in ${daysUntil} day${daysUntil === 1 ? "" : "s"}` : schedule.subtitle;
+    const next = eventNextSession(data);
+    const title = next ? eventStartDateLabel(next.day) ?? schedule.title : schedule.title;
+    const subtitle = next ? [next.time, status].filter(Boolean).join("\n") : schedule.subtitle;
     infoList.push({ icon: "today", title, subtitle, label: "Schedule" });
   }
 
-  if (data.eventType || data.eventSkillArea) {
+  // Event Details: the theme variant large ("Festive Activity" — sheet column
+  // event_opportunity_theme_variant), the event type small below ("Festive" — event_type).
+  // No variant name → the type moves up to the title.
+  const variantName = data.themeVariant?.name?.trim() || null;
+  const typeName = data.eventType ? toSlugName(data.eventType).name : null;
+  if (variantName || typeName) {
     infoList.push({
-      // icon: data.theme.slug,
       icon: "",
-      title: data.eventType ? toSlugName(data.eventType).name : "—",
-      subtitle: toSlugNameList(data.eventSkillArea)?.map((e) => e.name).join(", ") ?? "—",
+      title: variantName ?? typeName!,
+      subtitle: (variantName ? typeName : null) ?? "—",
       label: "Event Details",
     });
   }

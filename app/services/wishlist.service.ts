@@ -4,6 +4,7 @@ import { ChildRepository } from '../repositories/child.repository';
 import { assertOwned } from '../shared/auth/current-parent';
 import { enrichOpportunityRefs, opportunityRefKey } from '../shared/utils/opportunity-enrichment';
 import { resolveOpportunityRef } from '../shared/utils/opportunity-ref';
+import { isInactiveOpportunity } from '../shared/utils/inactive-opportunities';
 import type { CreateWishlistDto, GetWishlistsQueryDto, AddWishlistItemDto } from '../dtos/wishlist.dto';
 
 // Every child gets one wishlist auto-created in their name (see createDefaultForChild) —
@@ -57,13 +58,22 @@ export class WishlistService {
 
   /** Wishlist items enriched into full Opportunity cards — reuses the same asset-lookup +
    * card-formatting pipeline recommendations/plan endpoints use, so the Saved screen renders
-   * identical card data without re-deriving it client-side. */
+   * identical card data without re-deriving it client-side.
+   *
+   * Only live opportunities are returned. A family may have saved something that's since been
+   * deactivated; it's hidden (not deleted — it comes back if the opportunity is reactivated) when:
+   *   - it's on the deploy-time inactive list (`active: false` in the opportunity data), or
+   *   - its table row is marked `active: false`, or
+   *   - it's no longer in the tables at all (removed / reseeded without it). */
   async getEnrichedItems(wishlistId: string, ownerParentId: string) {
     await this.getOwned(wishlistId, ownerParentId);
 
     const items = await this.repo.listItems(wishlistId);
-    const refs = items.map((item) => resolveOpportunityRef(item)).filter((r): r is NonNullable<typeof r> => !!r);
-    const opportunities = await enrichOpportunityRefs(refs);
+    const refs = items
+      .map((item) => resolveOpportunityRef(item))
+      .filter((r): r is NonNullable<typeof r> => !!r)
+      .filter((r) => !isInactiveOpportunity(r.type, r.id));
+    const opportunities = await enrichOpportunityRefs(refs, { skipInactive: true });
 
     return refs
       .map((ref) => opportunities.get(opportunityRefKey(ref.type, ref.id)))

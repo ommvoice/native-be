@@ -23,7 +23,7 @@ export const funAtTheFortClubV2: OpportunityClubV2SeedInput = {
   latitude: "50.6646764215196",
   longitude: "-3.43268545142337",
   clubStartDate: new Date("2026-09-28T00:00:00.000Z"),
-  clubEndDate: new Date("2026-10-19T00:00:00.000Z"),
+  clubEndDate: new Date("2026-12-18T00:00:00.000Z"),
   clubRepeatSession: false,
   clubDailyFixedSessionTotal: null,
   clubDailyFixedSessionSchedule: null,

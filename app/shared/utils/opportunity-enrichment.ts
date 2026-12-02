@@ -11,10 +11,16 @@ const repo = new RecommendationV2Repository();
  * re-deriving card fields. Keyed by the same "{type}#{id}" convention as legKey()/opportunityRefKey()
  * so callers can zip their own per-ref metadata (timeframe, star rating, ...) back onto each card.
  */
-export async function enrichOpportunityRefs(refs: { type: OpportunityRefType; id: string }[]): Promise<Map<string, Opportunity>> {
+export async function enrichOpportunityRefs(
+  refs: { type: OpportunityRefType; id: string }[],
+  options: { skipInactive?: boolean } = {},
+): Promise<Map<string, Opportunity>> {
   const payloadMap = await repo.getEnrichedPayloads(refs as { type: 'venue' | 'event' | 'club' | 'route'; id: string }[]);
   const result = new Map<string, Opportunity>();
   for (const [key, payload] of payloadMap) {
+    // skipInactive: a row still in the table but marked `active: false` (e.g. an admin-tool REMOVE
+    // that hasn't been reseeded yet) is left out, as recommendations already do.
+    if (options.skipInactive && payload.active === false) continue;
     result.set(key, toOpportunity(payload as unknown as EnrichedScoredRecommendationV2));
   }
   return result;

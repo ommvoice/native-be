@@ -5,6 +5,7 @@ import { ChildRepository } from '../repositories/child.repository';
 import { WishlistService } from './wishlist.service';
 import type { OnboardParentDto } from '../dtos/onboard.dto';
 import { getLocationForPostCode } from './postcode.service';
+import { isPilotPostcode, OUTSIDE_PILOT_MESSAGE } from '../shared/config/pilot-area';
 
 export class OnboardParentService {
   constructor(
@@ -15,6 +16,12 @@ export class OnboardParentService {
   ) {}
 
   async create(dto: OnboardParentDto): Promise<{ id: string; token: string; sub: string }> {
+    // Pilot-area gate — BEFORE register(), so a rejected sign-up never leaves a login behind with
+    // no parent profile.
+    if (dto.devonResidency === 'not_in_devon' || !isPilotPostcode(dto.postCode)) {
+      throw new AppError(400, OUTSIDE_PILOT_MESSAGE);
+    }
+
     const { token, user } = await this.authService.register(dto.email, dto.password);
 
     const location = await getLocationForPostCode(dto.postCode);
@@ -28,6 +35,7 @@ export class OnboardParentService {
       placeName:           location.placeName,
       searchRadius:        dto.searchRadius ?? 25,
       userId:              user.id,
+      ...(dto.devonResidency ? { devonResidency: dto.devonResidency } : {}),
     });
 
     await Promise.all(

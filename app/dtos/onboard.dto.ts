@@ -10,4 +10,6 @@ export interface OnboardParentDto {
   postCode: string;
   children: OnboardChildDto[];
   searchRadius?: number;
+  /** "How long have you lived in Devon?" — see DEVON_RESIDENCY_VALUES. */
+  devonResidency?: string;
 }

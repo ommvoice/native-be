@@ -24,24 +24,25 @@ export class CommunityService {
   /** Powers the "your community" screen — a parent's local provider (community centre), its
    * regular activities, upcoming events, staff team, and where each team member can be found.
    *
-   * "No parent", "no base linked yet" and "no verified provider for that base" are all normal,
+   * "No parent", "no community linked yet" and "no verified provider for that community" are all normal,
    * valid empty states for a parent who hasn't finished setting up their community — never thrown
    * as errors, always returned as a 200 with nulls/empty arrays. */
+
   async getHub(parentId: string): Promise<CommunityHubResponse> {
     const parent1 = await this.recommendationRepo.getParentForRecommendations(parentId);
 
-    let parent = { ...parent1, baseId: "BASE-N007" }; // Ensure baseId is always present mocked
+    let parent = { ...parent1, communityId: "BASE-N007" }; // Ensure communityId is always present mocked
 
-    if (!parent || !parent.baseId) return this.emptyHub(parent?.baseId ?? null);
+    if (!parent || !parent.communityId) return this.emptyHub(parent?.communityId ?? null);
 
     const opportunities = await this.buildOpportunities(parentId);
 
     return { ...this.mockedHub(), ...opportunities }; // TODO: replace the mocked provider/team with real data once backend is ready
   }
 
-  private emptyHub(baseId: string | null): CommunityHubResponse {
+  private emptyHub(communityId: string | null): CommunityHubResponse {
     return {
-      baseId,
+      communityId,
       provider: null,
       thisMonth: [],
       regulars: { monday: [], tuesday: [], wednesday: [], thursday: [], friday: [], saturday: [], sunday: [] },
@@ -52,7 +53,7 @@ export class CommunityService {
 
   private mockedHub(): Omit<CommunityHubResponse, 'thisMonth' | 'regulars'> {
     return {
-      "baseId": "BASE-N007",
+      "communityId": "BASE-N007",
       "provider": {
         "id": "provider-gmc",
         "logoUrl": buildImageUrl("GMC_Logo.png", IMG_FOLDER.community, true), // png read as-is, not normalized to .jpg
@@ -64,7 +65,7 @@ export class CommunityService {
         "organizationName": "Gordon Messenger Centre",
         "organizationType": "military_base_community_centre",
         "isVerified": true,
-        "affiliatedBaseId": "BASE-N007",
+        "affiliatedCommunityId": "BASE-N007",
         "serviceBranch": "navy",
         "addressLine1": "The Gordon Messenger Centre",
         "addressLine2": "Commando Training Centre Royal Marines",
@@ -232,7 +233,7 @@ export class CommunityService {
 
   private mockedHub2(): Omit<CommunityHubResponse, 'thisMonth' | 'regulars'> {
     return {
-      "baseId": "BASE-N007",
+      "communityId": "BASE-N007",
       "provider": {
         "contactPhone": "07866 075 074",
         "description": `The Gordon Messenger Centre (“GMC” as it’s fondly known) is the heart of community life at CTCRM Lympstone and has been supporting families since 1985. The vibrant building is brilliantly-equipped and plays host to a varied calendar of activities every month. Found opposite the Camp gates the building is open daily during the week, has a large car park for easy access, and is a brilliant place to head if you need a chat, change of scenery or a cuppa with friendly support staff that genuinely ‘get it’.`,
@@ -248,7 +249,7 @@ export class CommunityService {
         "contactName": "Lisa Joy",
         "updatedAt": "2026-09-16T18:30:23.092Z",
         "isVerified": true,
-        "affiliatedBaseId": "BASE-N007",
+        "affiliatedCommunityId": "BASE-N007",
         "logoUrl": null,
         "addressLine2": "Commando Training Centre Royal Marines",
         "serviceBranch": "navy",

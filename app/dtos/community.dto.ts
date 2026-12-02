@@ -25,7 +25,7 @@ export interface ProviderDto {
   latitude: number | null;
   longitude: number | null;
   serviceBranch: string | null;
-  affiliatedBaseId: string | null;
+  affiliatedCommunityId: string | null;
   isVerified: boolean;
   createdAt: string;
   updatedAt: string;
@@ -57,7 +57,7 @@ export interface TeamMemberScheduleEntry {
 }
 
 export interface CommunityHubResponse {
-  baseId: string | null;
+  communityId: string | null;
   provider: ProviderDto | null;
   /** P001 events/clubs whose date range overlaps the current month. */
   thisMonth: Opportunity[];

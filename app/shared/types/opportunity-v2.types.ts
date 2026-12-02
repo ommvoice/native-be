@@ -29,6 +29,7 @@ export interface OpportunityVenueV2 {
   venuePostcode:                    string | null;
   latitude:                         string | null;
   longitude:                        string | null;
+  partnerCode:                      string | null;
   venueCountry:                     string | null;
   venueSchedulePattern:             string | null;
   venueFixedDailyTimings:           boolean | null;
@@ -183,6 +184,7 @@ export interface OpportunityEventV2 {
   eventSkillAreaVariant:            string | null;
   eventAbilityLevel:                string | null;
   image:                            string | null;
+  partnerCode:                      string | null;
   createdAt:                        Date;
   updatedAt:                        Date;
 }
@@ -286,6 +288,7 @@ export interface OpportunityClubV2 {
   clubSeasonalHighlights:           string | null;
   clubAttractions:                  string | null;
   clubExtraKit:                     string | null;
+  partnerCode:                      string | null;
   image:                            string | null;
   createdAt:                        Date;
   updatedAt:                        Date;
@@ -312,6 +315,7 @@ export interface OpportunityRouteV2 {
   routePostcode:                    string | null;
   latitude:                         string | null;
   longitude:                        string | null;
+  partnerCode:                      string | null;
   routeCountry:                     string | null;
   routeParkingProvision:            string | null;
   routeGeneralFacilities:           string | null;

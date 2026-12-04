@@ -142,6 +142,12 @@ const parentLambdas: LambdaDefinition[] = [
     routes: [{ path: ['parents', '{id}', 'search-radius'], method: 'PUT', auth: true }],
   },
   {
+    key: 'parentsUpdateAnalytics', name: 'parents-update-analytics', entry: 'parents/update-analytics.ts',
+    env: { cognito: true },
+    permissions: { dynamodb: 'readWrite', cognito: false },
+    routes: [{ path: ['parents', '{id}', 'analytics'], method: 'PUT', auth: true }],
+  },
+  {
     key: 'parentsUpdateInterests', name: 'parents-update-interests', entry: 'parents/update-interests.ts',
     env: { cognito: true },
     permissions: { dynamodb: 'readWrite', cognito: false },

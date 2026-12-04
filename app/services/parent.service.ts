@@ -30,6 +30,13 @@ export class ParentService {
     return this.getById(id);
   }
 
+  async updateAnalyticsEnabled(id: string, analyticsEnabled: boolean) {
+    const parent = await this.parentRepo.getById(id);
+    if (!parent) throw new AppError(404, 'Parent not found');
+    await this.parentRepo.updateAnalyticsEnabled(id, analyticsEnabled);
+    return this.getById(id);
+  }
+
   async updateInterests(id: string, categoryIds: string[], subCategoryIds: string[]) {
     const parent = await this.parentRepo.getById(id);
     if (!parent) throw new AppError(404, 'Parent not found');

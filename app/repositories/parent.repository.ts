@@ -18,6 +18,9 @@ export interface ParentRecord {
   /** "How long have you lived in Devon?" from sign-up (DEVON_RESIDENCY_VALUES). Missing on parents
    * created before the question existed. */
   devonResidency?: string;
+  /** "Allow app usage analytics" from Settings → Privacy. Missing means on (the default) — only an
+   * explicit `false` opts the account out. */
+  analyticsEnabled?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -65,6 +68,18 @@ export class ParentRepository {
         Key: { id },
         UpdateExpression: 'SET searchRadius = :sr, updatedAt = :ua',
         ExpressionAttributeValues: { ':sr': searchRadius, ':ua': now },
+      }),
+    );
+  }
+
+  async updateAnalyticsEnabled(id: string, analyticsEnabled: boolean): Promise<void> {
+    const now = new Date().toISOString();
+    await db.send(
+      new UpdateCommand({
+        TableName: TABLES.parents,
+        Key: { id },
+        UpdateExpression: 'SET analyticsEnabled = :ae, updatedAt = :ua',
+        ExpressionAttributeValues: { ':ae': analyticsEnabled, ':ua': now },
       }),
     );
   }

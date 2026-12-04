@@ -619,13 +619,9 @@ function resolveCardDisplay(
     case "venue": {
       const bookingTypes = fields.bookingType?.split(",").map((t) => t.trim()).filter(Boolean) ?? [];
       const bookingLable = bookingTypes.length > 1 ? "Check Booking" : bookingTypes[0] ?? undefined;
-     const costBooking = bookingLable
-        ? cost.toLowerCase() === "free"
-          ? bookingLable === "Just Turn Up"
-            ? bookingLable
-            : `Free (${bookingLable})`
-          : `${cost} (${bookingLable})`
-        : cost;
+      // Always cost first, then booking: "Free (Just Turn Up)", "£5 (Advance Book)". (The old rule
+      // that showed only "Just Turn Up" for free + open-access venues has been removed.)
+      const costBooking = bookingLable ? `${cost} (${bookingLable})` : cost;
       const timeLine = duration ? `Allow ${compactDuration(duration)}` : undefined;
       return {
         compact: { line1: costBooking, line2: journey, line2IsJourney: true },

@@ -10,6 +10,7 @@ import type { NearbySource, RecommendationQueryDto, RecommendationSearchQueryDto
 import type { RecommendationV2Candidate } from '../dtos/recommendation.dto';
 import type { Narrowed } from '../shared/types/assets.types';
 import { AssetsService } from './assets.service';
+import { ticketsCoverChildAges } from '../shared/utils/ticket-age';
 
 const DEFAULT_LIMIT = 30;
 
@@ -330,8 +331,15 @@ export class RecommendationV2Service {
 
     // Step 3: age match — everyone going must fit the candidate's ageBands, otherwise it's dropped. Adults
     // (parent included, whole-family only) need the Adults band ticked. See ScoringV4.scoreMembersAge.
+    // Plus the ticket layer: every child going must also be covered by one of its ticket variant
+    // definitions (Teen Virtual Spin ticks 8-12 but only sells 11-16 tickets). See ticketsCoverChildAges.
+    const ticketChildAges = memberAges.filter((age) => age < ScoringV4.ADULT_AGE);
     const ageScoreMatch = interestTagsScoreMatch.map((item) => {
-      const ageScore = scoreOrSkip(item.score.ageScore, () => ScoringV4.scoreMembersAge(memberAges, item.ageBands));
+      const ageScore = scoreOrSkip(item.score.ageScore, () =>
+        ticketsCoverChildAges(item.type, item.original, ticketChildAges)
+          ? ScoringV4.scoreMembersAge(memberAges, item.ageBands)
+          : 0,
+      );
       return {
         ...item,
         score: {

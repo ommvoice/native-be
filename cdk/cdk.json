@@ -47,7 +47,7 @@
         "hostedZoneId": "Z0464539302CWLIWKEQI",
         "certificateArn": "arn:aws:acm:us-east-1:437039341434:certificate/2bd57cb7-d6c1-4af4-9b34-9e8368370b19",
         "enableWaf": false,
-        "fromEmail": "holypulse.technit@gmail.com",
+        "fromEmail": "no-reply@native-app.com",
         "toEmail": "holypulse@gmail.com"
       },
       "prod": {
@@ -62,7 +62,7 @@
         "hostedZoneId": "Z0464539302CWLIWKEQI",
         "certificateArn": "arn:aws:acm:us-east-1:437039341434:certificate/2bd57cb7-d6c1-4af4-9b34-9e8368370b19",
         "enableWaf": true,
-        "fromEmail": "holypulse.technit@gmail.com",
+        "fromEmail": "no-reply@native-app.com",
         "toEmail": "holypulse@gmail.com"
       }
     },

@@ -28,6 +28,8 @@ const AUTH_THROTTLED_METHODS = [
   '/auth/logout/POST',
   '/auth/forgot-password/POST',
   '/auth/reset-password/POST',
+  '/auth/verify-email/POST',
+  '/auth/resend-verification/POST',
   '/onboard-parents/POST',
 ];
 

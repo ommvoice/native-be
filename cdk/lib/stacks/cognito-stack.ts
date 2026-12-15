@@ -3,10 +3,11 @@ import * as cognito from 'aws-cdk-lib/aws-cognito';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as lambdaNode from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as logs from 'aws-cdk-lib/aws-logs';
+import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import * as path from 'path';
 import { Construct } from 'constructs';
 import type { AppConfig } from '../config/app-config';
-import { LAMBDA_RUNTIME, LAMBDA_ARCHITECTURE, getBundlingOptions, logRetentionDays } from '../config/lambda-config';
+import { LAMBDA_RUNTIME, LAMBDA_ARCHITECTURE, ESM_BUNDLE_BANNER, getBundlingOptions, logRetentionDays } from '../config/lambda-config';
 import {
   COGNITO_PASSWORD_POLICY,
   COGNITO_AUTH_FLOWS,
@@ -31,6 +32,8 @@ export interface CognitoOutputs {
 export class CognitoStack extends cdk.Stack {
   readonly userPool: cognito.UserPool;
   readonly userPoolClient: cognito.UserPoolClient;
+  /** Key the backend sends on SignUp; the PreSignUp trigger rejects SignUps without it. */
+  readonly signupKeySecret: secretsmanager.Secret;
   readonly outputs: CognitoOutputs;
 
   constructor(scope: Construct, id: string, props: CognitoStackProps) {
@@ -68,11 +71,60 @@ export class CognitoStack extends cdk.Stack {
       },
     });
 
+    // ── PreSignUp trigger (only our backend may call SignUp) ──────────────────
+    // Self sign-up is on so new users stay UNCONFIRMED until they enter Cognito's emailed code,
+    // which also opens the public SignUp API to anyone with the client id. The backend sends this
+    // CDK-generated key as ClientMetadata.signupKey and the trigger rejects SignUps without it, so
+    // every account still goes through /onboard-parents (pilot-area check, parent record).
+
+    this.signupKeySecret = new secretsmanager.Secret(this, 'SignupKeySecret', {
+      secretName:  `${config.appName}/${config.env}/signup-key`,
+      description: `${config.appName} ${config.env} — key the backend passes to Cognito SignUp (checked by the PreSignUp trigger)`,
+      generateSecretString: { passwordLength: 48, excludePunctuation: true },
+    });
+
+    const preSignUpName = config.prefix('cognito-pre-signup');
+    const preSignUpFn = new lambdaNode.NodejsFunction(this, 'PreSignUpTrigger', {
+      functionName:     preSignUpName,
+      description:      'Cognito PreSignUp trigger — only allows SignUp calls that carry the backend signup key',
+      entry:            path.join(repoRoot, 'app', 'lambdas', 'cognito-triggers', 'pre-signup.ts'),
+      handler:          'handler',
+      runtime:          LAMBDA_RUNTIME,
+      architecture:     LAMBDA_ARCHITECTURE,
+      memorySize:       256,
+      timeout:          cdk.Duration.seconds(5),
+      environment:      { SIGNUP_KEY_SECRET_ID: this.signupKeySecret.secretArn },
+      logGroup:         new logs.LogGroup(this, 'PreSignUpTriggerLogs', {
+        logGroupName:  `/aws/lambda/${preSignUpName}`,
+        retention:     logRetentionDays(config.env),
+        removalPolicy: cdk.RemovalPolicy.DESTROY,
+      }),
+      projectRoot:      repoRoot,
+      depsLockFilePath: path.join(repoRoot, 'package-lock.json'),
+      bundling: {
+        // Not on the shared layer: Secrets Manager client (+ its @smithy deps) is bundled in, and
+        // needs the banner's `require` shim to load in ESM.
+        ...getBundlingOptions(config.env),
+        tsconfig: path.join(repoRoot, 'app', 'tsconfig.json'),
+        banner:   ESM_BUNDLE_BANNER,
+      },
+    });
+    this.signupKeySecret.grantRead(preSignUpFn);
+
     // ── User Pool ─────────────────────────────────────────────────────────────
 
     this.userPool = new cognito.UserPool(this, 'UserPool', {
       userPoolName:         config.cognitoNames.userPool,
-      selfSignUpEnabled:    false,
+      // On so SignUp/ConfirmSignUp/ResendConfirmationCode work (users stay UNCONFIRMED until they
+      // enter the emailed code). Direct public SignUp calls are blocked by the PreSignUp trigger.
+      selfSignUpEnabled:    true,
+      userVerification: {
+        // The email itself comes from the CustomMessage trigger (verify-email template); this is
+        // Cognito's fallback text.
+        emailStyle:   cognito.VerificationEmailStyle.CODE,
+        emailSubject: 'Your Native Family verification code',
+        emailBody:    'Your Native Family verification code is {####}',
+      },
       signInAliases:        COGNITO_SIGN_IN_ALIASES,
       autoVerify:           COGNITO_AUTO_VERIFY,
       standardAttributes:   COGNITO_STANDARD_ATTRIBUTES,
@@ -88,6 +140,7 @@ export class CognitoStack extends cdk.Stack {
       }),
       lambdaTriggers: {
         customMessage: customMessageFn,
+        preSignUp:     preSignUpFn,
       },
       removalPolicy:        isProd ? cdk.RemovalPolicy.RETAIN : cdk.RemovalPolicy.DESTROY,
     });

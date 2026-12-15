@@ -1,5 +1,6 @@
 import type { CustomMessageTriggerEvent } from 'aws-lambda';
 import { renderResetPasswordEmail } from '../../shared/email-templates/reset-password';
+import { renderVerifyEmail } from '../../shared/email-templates/verify-email';
 
 /**
  * Cognito CustomMessage trigger — swaps Cognito's plain-text emails for our HTML templates.
@@ -8,14 +9,20 @@ import { renderResetPasswordEmail } from '../../shared/email-templates/reset-pas
  * Wired directly on the user pool (CognitoStack), not through the lambda registry: it's invoked by
  * Cognito, not API Gateway, and has no third-party imports so it doesn't need the shared layer.
  *
- * Only ForgotPassword is customised for now. Every other trigger source is returned untouched so
- * Cognito falls back to its default message — add CustomMessage_SignUp / _ResendCode /
- * _VerifyUserAttribute cases here when the signup verification-code email is built.
+ * Customised: ForgotPassword (reset code) and SignUp / ResendCode (email-verification code). Every
+ * other trigger source is returned untouched so Cognito falls back to its default message.
  */
 export const handler = async (event: CustomMessageTriggerEvent): Promise<CustomMessageTriggerEvent> => {
   switch (event.triggerSource) {
     case 'CustomMessage_ForgotPassword': {
       const { subject, html } = renderResetPasswordEmail(event.request.codeParameter);
+      event.response.emailSubject = subject;
+      event.response.emailMessage = html;
+      break;
+    }
+    case 'CustomMessage_SignUp':
+    case 'CustomMessage_ResendCode': {
+      const { subject, html } = renderVerifyEmail(event.request.codeParameter);
       event.response.emailSubject = subject;
       event.response.emailMessage = html;
       break;

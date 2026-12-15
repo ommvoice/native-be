@@ -22,6 +22,15 @@ export interface ResetPasswordDto {
   newPassword: string;
 }
 
+export interface VerifyEmailDto {
+  email: string;
+  code: string;
+}
+
+export interface ResendVerificationDto {
+  email: string;
+}
+
 export interface AuthTokenResponse {
   token: string;
   refreshToken: string;

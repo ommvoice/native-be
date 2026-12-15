@@ -61,6 +61,17 @@ export const LAYER_EXTERNAL_MODULES: string[] = [
 ];
 
 
+/**
+ * esbuild banner for every ESM bundle (API Lambdas and Cognito triggers):
+ *  - polyfills __dirname / __filename for transitive deps that still use them (ESM removes them);
+ *  - gives bundled CJS packages (AWS SDK clients + @smithy/*) a real `require`, since they call
+ *    require("node:https"), which esbuild's ESM output can't satisfy ("Dynamic require of
+ *    \"node:https\" is not supported").
+ */
+export const ESM_BUNDLE_BANNER =
+  'import{fileURLToPath}from"node:url";import{dirname}from"node:path";const __filename=fileURLToPath(import.meta.url);const __dirname=dirname(__filename);'
+  + 'import{createRequire}from"node:module";const require=createRequire(import.meta.url);';
+
 // ── esbuild bundling options (env-aware) ──────────────────────────────────────
 
 /**

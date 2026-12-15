@@ -15,17 +15,22 @@ export class OnboardParentService {
     private readonly wishlistService: WishlistService,
   ) {}
 
-  async create(dto: OnboardParentDto): Promise<{ id: string; token: string; sub: string }> {
-    // Pilot-area gate — BEFORE register(), so a rejected sign-up never leaves a login behind with
-    // no parent profile.
+  /**
+   * Creates the Cognito account (UNCONFIRMED — Cognito emails a 6-digit code) plus the parent,
+   * children and default wishlists. No tokens: the app shows the verify-email screen, confirms the
+   * code via POST /auth/verify-email, then logs in.
+   */
+  async create(dto: OnboardParentDto): Promise<{ id: string; sub: string; requiresVerification: true }> {
+    // Pilot-area gate and postcode lookup — BEFORE register(), so a rejected sign-up never leaves a
+    // login behind with no parent profile.
     if (dto.devonResidency === 'not_in_devon' || !isPilotPostcode(dto.postCode)) {
       throw new AppError(400, OUTSIDE_PILOT_MESSAGE);
     }
 
-    const { token, user } = await this.authService.register(dto.email, dto.password);
-
     const location = await getLocationForPostCode(dto.postCode);
     if (!location) throw new AppError(400, 'Could not resolve postcode coordinates');
+
+    const { user, requiresVerification } = await this.authService.register(dto.email, dto.password);
 
     const parent = await this.parentRepo.create({
       firstNameOrNickName: dto.firstNameOrNickName,
@@ -55,6 +60,6 @@ export class OnboardParentService {
       }),
     );
 
-    return { id: parent.id, token, sub: user.sub };
+    return { id: parent.id, sub: user.sub, requiresVerification };
   }
 }

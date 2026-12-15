@@ -21,7 +21,7 @@ export function errorHandler(): MiddlewareObj {
       let response: APIGatewayProxyResult;
 
       if (err instanceof AppError) {
-        response = errorResponse(err.statusCode, err.message);
+        response = errorResponse(err.statusCode, err.message, undefined, err.code);
       } else if (isValidationError(err)) {
         response = errorResponse(422, 'Validation failed', (err as { errors: string[] }).errors);
       } else {

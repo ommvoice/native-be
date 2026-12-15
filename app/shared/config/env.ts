@@ -1,4 +1,4 @@
-import { thirdPartySecrets } from './secrets';
+import { signupKey, thirdPartySecrets } from './secrets';
 
 /** Typed, validated access to Lambda environment variables. */
 
@@ -38,6 +38,8 @@ export const env = {
   // Auth
   cognitoUserPoolId: () => required('COGNITO_USER_POOL_ID'),
   cognitoClientId:   () => required('COGNITO_CLIENT_ID'),
+  /** Key the PreSignUp trigger requires on SignUp — Secrets Manager when deployed, SIGNUP_KEY locally. */
+  signupKey:         () => signupKey(),
 
   // External services — loaded from Secrets Manager (THIRD_PARTY_SECRET_ID) when deployed,
   // plain env vars locally. Async: see shared/config/secrets.ts.

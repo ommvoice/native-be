@@ -23,9 +23,20 @@ export const forgotPasswordSchema = yup.object({
   email: emailString().required('Email is required'),
 }).required();
 
+const sixDigitCode = () => yup.string().trim().matches(/^\d{6}$/, 'Code must be 6 digits').required('Code is required');
+
 export const resetPasswordSchema = yup.object({
   email:       emailString().required('Email is required'),
-  code:        yup.string().trim().matches(/^\d{6}$/, 'Code must be 6 digits').required('Code is required'),
+  code:        sixDigitCode(),
   // Mirrors COGNITO_PASSWORD_POLICY (cdk/lib/config/cognito-config.ts); Cognito re-checks it anyway.
   newPassword: newPasswordRule().required('New password is required'),
+}).required();
+
+export const verifyEmailSchema = yup.object({
+  email: emailString().required('Email is required'),
+  code:  sixDigitCode(),
+}).required();
+
+export const resendVerificationSchema = yup.object({
+  email: emailString().required('Email is required'),
 }).required();

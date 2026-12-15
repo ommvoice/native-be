@@ -8,6 +8,7 @@ import {
   LAMBDA_RUNTIME,
   LAMBDA_ARCHITECTURE,
   LAMBDA_DEFAULTS,
+  ESM_BUNDLE_BANNER,
   getBundlingOptions,
 } from '../config/lambda-config';
 
@@ -71,13 +72,7 @@ export class ApiLambda extends Construct {
       bundling: {
         ...getBundlingOptions(props.appEnv, props.bundledModules),
         tsconfig: path.join(REPO_ROOT, 'app', 'tsconfig.json'),
-        // Polyfill __dirname / __filename for any transitive dep that still uses them
-        // (ESM removes these globals; this shim restores them via import.meta.url)
-        banner: 'import{fileURLToPath}from"node:url";import{dirname}from"node:path";const __filename=fileURLToPath(import.meta.url);const __dirname=dirname(__filename);'
-          // Bundled CJS packages (AWS SDK clients + @smithy/*, bundled into every function) call
-          // require("node:https"), which esbuild's ESM output can't satisfy ("Dynamic require ... is
-          // not supported") — give them a real require.
-          + 'import{createRequire}from"node:module";const require=createRequire(import.meta.url);',
+        banner: ESM_BUNDLE_BANNER,
       },
     });
   }

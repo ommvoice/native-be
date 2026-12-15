@@ -23,6 +23,7 @@ export interface LambdaDefinition {
     cognito?:     boolean;   // COGNITO_USER_POOL_ID, COGNITO_CLIENT_ID
     externalApi?: boolean;   // THIRD_PARTY_SECRET_ID (Mapbox / WeatherAPI / Google keys via Secrets Manager)
     uploads?:     boolean;   // UPLOADS_BUCKET
+    signupKey?:   boolean;   // SIGNUP_KEY_SECRET_ID (key the PreSignUp trigger requires on Cognito SignUp)
   };
 
   permissions: {
@@ -47,8 +48,10 @@ export interface LambdaDefinition {
 const authLambdas: LambdaDefinition[] = [
   {
     key: 'authRegister', name: 'auth-register', entry: 'auth/register.ts',
-    env: { cognito: true },
-    permissions: { dynamodb: 'readWrite', cognito: ['AdminCreateUser', 'AdminSetUserPassword', 'AdminInitiateAuth'] },
+    env: { cognito: true, signupKey: true },
+    // SignUp is a public client API; AdminGetUser tells an unverified duplicate from a confirmed one;
+    // AdminDeleteUser removes a just-created user whose code email couldn't be delivered.
+    permissions: { dynamodb: 'readWrite', cognito: ['AdminGetUser', 'AdminDeleteUser'] },
     routes: [{ path: ['auth', 'register'], method: 'POST', auth: false }],
   },
   {
@@ -92,6 +95,20 @@ const authLambdas: LambdaDefinition[] = [
     permissions: { dynamodb: 'none', cognito: ['AdminUserGlobalSignOut'] },
     routes: [{ path: ['auth', 'reset-password'], method: 'POST', auth: false }],
   },
+  {
+    key: 'authVerifyEmail', name: 'auth-verify-email', entry: 'auth/verify-email.ts',
+    env: { cognito: true },
+    // ConfirmSignUp is a public client API — no IAM or table access needed.
+    permissions: { dynamodb: 'none', cognito: false },
+    routes: [{ path: ['auth', 'verify-email'], method: 'POST', auth: false }],
+  },
+  {
+    key: 'authResendVerification', name: 'auth-resend-verification', entry: 'auth/resend-verification.ts',
+    env: { cognito: true },
+    // ResendConfirmationCode is a public client API — no IAM or table access needed.
+    permissions: { dynamodb: 'none', cognito: false },
+    routes: [{ path: ['auth', 'resend-verification'], method: 'POST', auth: false }],
+  },
 ];
 
 // ── Users ─────────────────────────────────────────────────────────────────────
@@ -118,8 +135,10 @@ const usersLambdas: LambdaDefinition[] = [
 const onboardLambdas: LambdaDefinition[] = [
   {
     key: 'onboardParents', name: 'onboard-parents', entry: 'onboard-parents/onboard.ts',
-    env: { cognito: true, externalApi: true },
-    permissions: { dynamodb: 'readWrite', cognito: ['AdminCreateUser', 'AdminSetUserPassword', 'AdminInitiateAuth'] },
+    env: { cognito: true, externalApi: true, signupKey: true },
+    // SignUp is a public client API; AdminGetUser tells an unverified duplicate from a confirmed one;
+    // AdminDeleteUser removes a just-created user whose code email couldn't be delivered.
+    permissions: { dynamodb: 'readWrite', cognito: ['AdminGetUser', 'AdminDeleteUser'] },
     overrides: { timeoutSeconds: 30 },
     routes: [{ path: ['onboard-parents'], method: 'POST', auth: false }],
   },

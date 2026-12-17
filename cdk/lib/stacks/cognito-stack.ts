@@ -122,8 +122,8 @@ export class CognitoStack extends cdk.Stack {
         // The email itself comes from the CustomMessage trigger (verify-email template); this is
         // Cognito's fallback text.
         emailStyle:   cognito.VerificationEmailStyle.CODE,
-        emailSubject: 'Your Native Family verification code',
-        emailBody:    'Your Native Family verification code is {####}',
+        emailSubject: 'Your native: Local Favourites verification code',
+        emailBody:    'Your native: Local Favourites verification code is {####}',
       },
       signInAliases:        COGNITO_SIGN_IN_ALIASES,
       autoVerify:           COGNITO_AUTO_VERIFY,
@@ -135,7 +135,7 @@ export class CognitoStack extends cdk.Stack {
       // SES-verified recipients — request production access before going live.
       email: cognito.UserPoolEmail.withSES({
         fromEmail: config.fromEmail,
-        fromName:  'Native Family',
+        fromName:  'native: Local Favourites',
         sesRegion: config.awsRegion ?? cdk.Stack.of(this).region,
       }),
       lambdaTriggers: {

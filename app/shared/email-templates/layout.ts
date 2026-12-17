@@ -4,7 +4,7 @@
  */
 
 export const BRAND = {
-  name:      'Native Family',
+  name:      'native: Local Favourites',
   green:     '#47D1A3',
   greenDark: '#2FA982',
   text:      '#1F2933',
